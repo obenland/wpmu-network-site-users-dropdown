@@ -1,22 +1,12 @@
 version: 2
 updates:
-    # Enable version updates for Composer
-    - package-ecosystem: 'composer'
-      directory: '/'
-      schedule:
-          interval: 'weekly'
-      open-pull-requests-limit: 5
-      reviewers:
-          - 'obenland'
-      labels:
-          - 'dependencies'
-          - 'composer'
-
     # Enable version updates for npm
     - package-ecosystem: 'npm'
       directory: '/'
       schedule:
           interval: 'weekly'
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 5
       reviewers:
           - 'obenland'
@@ -29,6 +19,8 @@ updates:
       directory: '/'
       schedule:
           interval: 'weekly'
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 5
       reviewers:
           - 'obenland'
