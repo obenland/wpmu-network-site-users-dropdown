@@ -32,6 +32,7 @@ npm run test:php:coverage      # both of the above, fails below 100% coverage
 To look at the form, log in to the local site as `admin` / `password` and open `/wp-admin/network/site-users.php?id=1`. If port 8888 or 8889 is taken, set `WP_ENV_PORT` for both the start command and the e2e tests of that site.
 
 - `npm run test:e2e` deletes all users but `admin` and all sites but the main one from the local network. PHPUnit resets the second site.
+- The e2e tests of the network share one set of users and sites. A test that changes something restores it, or uses a site of its own. On GitHub, one Playwright run tests both sites at the same time.
 - `tests/test-single-site.php` only runs without a network, `tests/test-multisite.php` only on one.
 - Linting isn’t set up. `phpcs.xml.dist` doesn’t load with current versions of the WordPress standard, because it refers to rules that were removed. If you have PHPCS with the WordPress standard installed, run `phpcs --standard=WordPress` on the file you changed and compare with the errors it already had.
 - `trunk` requires the “Playwright E2E (multisite)” check. Don’t add `paths:` filters under `pull_request` in `test-e2e.yml`: a required check that never reports blocks the PR.

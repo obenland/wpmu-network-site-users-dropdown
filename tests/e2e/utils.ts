@@ -1,115 +1,115 @@
 import { execFileSync } from 'node:child_process';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 export const PLUGIN_NAME = 'WPMU Network Site Users Dropdown';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-1';
 
+let container = '';
+
 /**
- * Runs a wp-cli command inside the wp-env container, returning its stdout.
+ * Runs PHP code on the site, returning what it prints.
  *
- * Each argument is passed through individually (no shell interpolation),
- * so values with spaces or quotes don't need escaping and an unsanitised
- * value can't smuggle additional shell commands.
+ * Talks to the container directly. `wp-env run` takes longer, so it only looks up the container.
  *
- * @param args Arguments to append after `wp` in the container.
+ * @param code PHP code.
  */
-export function wp( args: string[] ): string {
-	return execFileSync(
-		'npx',
+export function runPhp( code: string ): string {
+	container ||= execFileSync(
+		'node_modules/.bin/wp-env',
 		[
-			'--no-install',
-			'wp-env',
 			'run',
 			'cli',
-			`--config=${ process.env.E2E_WP_ENV_CONFIG ?? '.wp-env.json' }`,
-			'wp',
-			...args,
+			`--config=${ test.info().project.metadata.wpEnvConfig }`,
+			'hostname',
 		],
-		{
-			stdio: [ 'ignore', 'pipe', 'pipe' ],
-			cwd: process.cwd(),
-		}
+		{ stdio: [ 'ignore', 'pipe', 'pipe' ] }
 	)
+		.toString()
+		.trim();
+
+	return execFileSync( 'docker', [ 'exec', container, 'wp', 'eval', code ], {
+		stdio: [ 'ignore', 'pipe', 'pipe' ],
+	} )
 		.toString()
 		.trim();
 }
 
+/** Deletes all sites but the main one and all users but the admin, and activates the plugin. */
+const RESET = `
+	require_once ABSPATH . 'wp-admin/includes/admin.php';
+	foreach ( get_sites( array( 'site__not_in' => array( 1 ) ) ) as $site ) {
+		wp_delete_site( $site->blog_id );
+	}
+	foreach ( get_users( array( 'blog_id' => 0, 'login__not_in' => array( 'admin' ) ) ) as $user ) {
+		wpmu_delete_user( $user->ID );
+	}
+	wp_update_network_user_counts();
+	activate_plugin( 'wpmu-network-site-users-dropdown/wpmu-network-site-users-dropdown.php', '', true );
+`;
+
 /**
- * Deletes all sites but the main one and all users but the admin, and activates the plugin.
+ * Leaves the network with nothing but the main site and the admin, and with the plugin activated.
  */
 export function resetNetwork(): void {
-	wp( [
-		'eval',
-		`
-		require_once ABSPATH . 'wp-admin/includes/admin.php';
-		foreach ( get_sites( array( 'site__not_in' => array( 1 ) ) ) as $site ) {
-			wp_delete_site( $site->blog_id );
-		}
-		foreach ( get_users( array( 'blog_id' => 0, 'login__not_in' => array( 'admin' ) ) ) as $user ) {
-			wpmu_delete_user( $user->ID );
-		}
-		wp_update_network_user_counts();
-		activate_plugin( 'wpmu-network-site-users-dropdown/wpmu-network-site-users-dropdown.php', '', true );
-		`,
-	] );
+	runPhp( RESET );
 }
 
 /**
- * Creates users, and a site whose users are the admin and everyone with a role.
+ * Resets the network, then creates users, and sites with the admin and some of these users as authors.
  *
- * The site's default role is Editor, and it has a role that the main site doesn't have.
+ * The default role of these sites is Editor, and they have a role that the main site doesn't have.
  *
- * @param users Display names and roles by username.
- * @return ID of the site.
+ * @param users Display names by username.
+ * @param sites Usernames of the authors by name of the site.
+ * @return IDs of the sites by name.
  */
-export function createSite(
-	users: Record< string, { name: string; role?: string } >
-): string {
-	return wp( [
-		'eval',
-		`
-		$site_id = wp_insert_site( array(
-			'domain'  => get_network()->domain,
-			'path'    => '/edited/',
-			'title'   => 'Edited Site',
-			'user_id' => get_user_by( 'login', 'admin' )->ID,
-		) );
-		switch_to_blog( $site_id );
-		update_option( 'default_role', 'editor' );
-		add_role( 'reviewer', 'Reviewer' );
-		restore_current_blog();
-		foreach ( json_decode( '${ JSON.stringify( users ) }', true ) as $login => $user ) {
-			$user_id = wpmu_create_user( $login, '${ PASSWORD }', $login . '@example.com' );
-			wp_update_user( array( 'ID' => $user_id, 'display_name' => $user['name'] ) );
-			if ( isset( $user['role'] ) ) {
-				add_user_to_blog( $site_id, $user_id, $user['role'] );
+export function createNetwork< Name extends string >(
+	users: Record< string, string >,
+	sites: Record< Name, string[] >
+): Record< Name, number > {
+	return JSON.parse(
+		runPhp( `
+			${ RESET }
+			foreach ( json_decode( '${ JSON.stringify( users ) }', true ) as $login => $name ) {
+				$user_ids[ $login ] = wpmu_create_user( $login, '${ PASSWORD }', $login . '@example.com' );
+				wp_update_user( array( 'ID' => $user_ids[ $login ], 'display_name' => $name ) );
 			}
-		}
-		echo $site_id;
-		`,
-	] );
+			foreach ( json_decode( '${ JSON.stringify( sites ) }', true ) as $name => $authors ) {
+				$site_ids[ $name ] = wp_insert_site( array(
+					'domain'  => get_network()->domain,
+					'path'    => "/$name/",
+					'title'   => $name,
+					'user_id' => get_user_by( 'login', 'admin' )->ID,
+				) );
+				switch_to_blog( $site_ids[ $name ] );
+				update_option( 'default_role', 'editor' );
+				add_role( 'reviewer', 'Reviewer' );
+				restore_current_blog();
+				foreach ( $authors as $login ) {
+					add_user_to_blog( $site_ids[ $name ], $user_ids[ $login ], 'author' );
+				}
+			}
+			echo wp_json_encode( $site_ids );
+		` )
+	);
 }
 
 /**
- * Logs in, by default as the super admin that wp-env creates.
+ * Logs in with a request, by default as the super admin that wp-env creates.
  *
  * @param page     Page.
- * @param username Username. Users created with `createSite` work, too.
+ * @param username Username. Users created with `createNetwork` work, too.
  */
 export async function logIn( page: Page, username = 'admin' ): Promise< void > {
-	await page.goto( '/wp-login.php' );
-	// WordPress moves the focus after a delay, which could redirect what gets filled in.
-	await expect(
-		page.getByLabel( 'Username or Email Address' )
-	).toBeFocused();
-	await page.getByLabel( 'Username or Email Address' ).fill( username );
-	await page
-		.getByLabel( 'Password', { exact: true } )
-		.fill( username === 'admin' ? 'password' : PASSWORD );
-	await page.getByRole( 'button', { name: 'Log In' } ).click();
-	// The Dashboard waits for news from other servers, so don't wait until it has loaded.
-	await page.waitForURL( /\/wp-admin\//, { waitUntil: 'commit' } );
+	const response = await page.request.post( '/wp-login.php', {
+		form: {
+			log: username,
+			pwd: username === 'admin' ? 'password' : PASSWORD,
+		},
+		maxRedirects: 0,
+	} );
+	expect( response.status() ).toBe( 302 );
 }
 
 /**

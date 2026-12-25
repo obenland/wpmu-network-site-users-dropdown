@@ -1,7 +1,31 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { createSite, getPluginRow, logIn, resetNetwork, wp } from '../utils';
+import {
+	createNetwork,
+	getPluginRow,
+	logIn,
+	resetNetwork,
+	runPhp,
+} from '../utils';
 
-test.beforeEach( resetNetwork );
+/** Display names of everyone but the admin, by username. */
+const USERS = {
+	anna: 'Zoe Zimmer',
+	helper: 'Hedy Helper',
+	max: 'Max Member',
+	zack: 'Anton Able',
+};
+
+let sites: Record< 'addition' | 'roles' | 'full' | 'unchanged', number >;
+
+// Tests that add someone to a site have one of their own, and the others leave the network as it was.
+test.beforeAll( () => {
+	sites = createNetwork( USERS, {
+		addition: [ 'max' ],
+		roles: [ 'max' ],
+		full: Object.keys( USERS ),
+		unchanged: [ 'max' ],
+	} );
+} );
 test.afterAll( resetNetwork );
 
 /** Form for adding existing users, whether it comes from the plugin or from WordPress. */
@@ -33,17 +57,12 @@ test.describe( 'Adding existing users to a site', () => {
 	test( 'offers everyone who isn’t on the site by display name, and adds them with its default role', async ( {
 		page,
 	} ) => {
-		const siteId = createSite( {
-			anna: { name: 'Zoe Zimmer' },
-			max: { name: 'Max Member', role: 'author' },
-			zack: { name: 'Anton Able' },
-		} );
 		await logIn( page );
-		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ sites.addition }` );
 
 		await expect(
 			getDropdown( page, 'Username' ).getByRole( 'option' )
-		).toHaveText( [ 'Zoe Zimmer', 'Anton Able' ] );
+		).toHaveText( [ 'Zoe Zimmer', 'Hedy Helper', 'Anton Able' ] );
 		await getDropdown( page, 'Username' ).selectOption( 'Anton Able' );
 		await page
 			.locator( FORM )
@@ -54,15 +73,14 @@ test.describe( 'Adding existing users to a site', () => {
 		await expect( getUserRow( page, 'zack' ) ).toContainText( 'Editor' );
 		await expect(
 			getDropdown( page, 'Username' ).getByRole( 'option' )
-		).toHaveText( [ 'Zoe Zimmer' ] );
+		).toHaveText( [ 'Zoe Zimmer', 'Hedy Helper' ] );
 	} );
 
 	test( 'offers the roles of the site', async ( { page } ) => {
-		const siteId = createSite( { jane: { name: 'Jane Doe' } } );
 		await logIn( page );
-		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ sites.roles }` );
 
-		await getDropdown( page, 'Username' ).selectOption( 'Jane Doe' );
+		await getDropdown( page, 'Username' ).selectOption( 'Zoe Zimmer' );
 		await getDropdown( page, 'Role' ).selectOption( 'Reviewer' );
 		await page
 			.locator( FORM )
@@ -72,19 +90,17 @@ test.describe( 'Adding existing users to a site', () => {
 
 		// WordPress' list of the site's users can't name roles that the main site doesn't have.
 		expect(
-			wp( [
-				'eval',
-				`switch_to_blog( ${ siteId } ); echo implode( ', ', get_user_by( 'login', 'jane' )->roles );`,
-			] )
+			runPhp(
+				`switch_to_blog( ${ sites.roles } ); echo implode( ', ', get_user_by( 'login', 'anna' )->roles );`
+			)
 		).toBe( 'reviewer' );
 	} );
 
 	test( 'replaces the text field, but not on networks with more than 100 users', async ( {
 		page,
 	} ) => {
-		const siteId = createSite( { jane: { name: 'Jane Doe' } } );
 		await logIn( page );
-		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ sites.unchanged }` );
 
 		await expect( getDropdown( page, 'Username' ) ).toBeVisible();
 		await expect( page.locator( FORM ) ).toHaveCount( 1 );
@@ -92,22 +108,29 @@ test.describe( 'Adding existing users to a site', () => {
 			0
 		);
 
-		// Together with the admin and Jane, that's 101.
-		wp( [ 'user', 'generate', '--count=99' ] );
+		// Creating them one by one with WordPress' functions takes seconds, because it hashes passwords.
+		runPhp( `
+			for ( $i = get_user_count(); $i < 101; $i++ ) {
+				$GLOBALS['wpdb']->insert( $GLOBALS['wpdb']->users, array( 'user_login' => "extra$i" ) );
+			}
+			wp_update_network_user_counts();
+		` );
 		await page.reload();
 
 		await expect( page.locator( FORM ) ).toHaveCount( 1 );
 		await expect(
 			page.locator( FORM ).getByRole( 'textbox', { name: 'Username' } )
 		).toBeVisible();
+
+		runPhp( `
+			$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->users} WHERE user_login LIKE 'extra%'" );
+			wp_update_network_user_counts();
+		` );
 	} );
 
 	test( 'shows no form when everyone is on the site', async ( { page } ) => {
-		const siteId = createSite( {
-			max: { name: 'Max Member', role: 'author' },
-		} );
 		await logIn( page );
-		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ sites.full }` );
 
 		await expect( getUserRow( page, 'max' ) ).toBeVisible();
 		await expect( page.locator( FORM ) ).toHaveCount( 0 );
@@ -116,22 +139,20 @@ test.describe( 'Adding existing users to a site', () => {
 	test( 'shows no form to someone who may manage sites, but not add users', async ( {
 		page,
 	} ) => {
-		const siteId = createSite( {
-			helper: { name: 'Hedy Helper' },
-			max: { name: 'Max Member', role: 'author' },
-		} );
-		wp( [
-			'eval',
-			`
+		runPhp( `
 			add_user_to_blog( 1, get_user_by( 'login', 'helper' )->ID, 'subscriber' );
 			get_user_by( 'login', 'helper' )->add_cap( 'manage_sites' );
-			`,
-		] );
+		` );
 		await logIn( page, 'helper' );
-		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ sites.unchanged }` );
 
 		await expect( getUserRow( page, 'max' ) ).toBeVisible();
 		await expect( page.locator( FORM ) ).toHaveCount( 0 );
+
+		// Also takes away the permission.
+		runPhp(
+			`remove_user_from_blog( get_user_by( 'login', 'helper' )->ID, 1 );`
+		);
 	} );
 } );
 
@@ -139,13 +160,10 @@ test.describe( 'Plugins screen', () => {
 	test( 'activating the plugin for the network brings up the dropdown', async ( {
 		page,
 	} ) => {
-		const siteId = createSite( { jane: { name: 'Jane Doe' } } );
-		wp( [
-			'plugin',
-			'deactivate',
-			'wpmu-network-site-users-dropdown',
-			'--network',
-		] );
+		runPhp( `
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			deactivate_plugins( 'wpmu-network-site-users-dropdown/wpmu-network-site-users-dropdown.php' );
+		` );
 		await logIn( page );
 		await page.goto( '/wp-admin/network/plugins.php' );
 		await getPluginRow( page )
@@ -153,7 +171,7 @@ test.describe( 'Plugins screen', () => {
 			.click();
 		await expect( page.getByText( 'Plugin activated.' ) ).toBeVisible();
 
-		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ sites.unchanged }` );
 		await expect( getDropdown( page, 'Username' ) ).toBeVisible();
 	} );
 
@@ -185,9 +203,7 @@ test.describe( 'Plugins screen', () => {
 
 test.describe( 'Translations', () => {
 	test.beforeEach( () => {
-		wp( [
-			'eval',
-			`
+		runPhp( `
 			require_once ABSPATH . WPINC . '/pomo/mo.php';
 			$mo = new MO();
 			foreach ( array( 'Username' => 'Benutzername', 'Role' => 'Rolle' ) as $english => $german ) {
@@ -199,26 +215,21 @@ test.describe( 'Translations', () => {
 			wp_mkdir_p( WP_LANG_DIR );
 			$mo->export_to_file( WP_LANG_DIR . '/de_DE.mo' );
 			update_user_meta( get_user_by( 'login', 'admin' )->ID, 'locale', 'de_DE' );
-			`,
-		] );
+		` );
 	} );
 
 	test.afterEach( () => {
-		wp( [
-			'eval',
-			`
+		runPhp( `
 			delete_user_meta( get_user_by( 'login', 'admin' )->ID, 'locale' );
 			unlink( WP_LANG_DIR . '/de_DE.mo' );
-			`,
-		] );
+		` );
 	} );
 
 	test( 'appear in the user’s language', async ( { page } ) => {
-		const siteId = createSite( { jane: { name: 'Jane Doe' } } );
 		await logIn( page );
 
 		// The form uses WordPress' translations.
-		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ sites.unchanged }` );
 		await expect( getDropdown( page, 'Benutzername' ) ).toBeVisible();
 		await expect( getDropdown( page, 'Rolle' ) ).toBeVisible();
 

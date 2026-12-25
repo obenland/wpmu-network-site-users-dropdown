@@ -27,4 +27,3 @@ package-lock.json
 phpcs.xml.dist
 phpunit.xml
 playwright.config.ts
-playwright.single-site.config.ts

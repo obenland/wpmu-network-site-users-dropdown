@@ -9,7 +9,6 @@ on:
             - 'composer.json'
             - 'composer.lock'
             - 'playwright.config.ts'
-            - 'playwright.single-site.config.ts'
             - '.wp-env.json'
             - '.wp-env.tests.json'
             - 'package.json'
@@ -46,20 +45,17 @@ jobs:
             - name: npm install
               run: npm ci
 
-            - name: Install Playwright browsers
-              run: npm run test:e2e:install
+            - name: Start WordPress (multisite and single site) and install the browser
+              # The runner has the system packages. Installing them again slows down the start of WordPress.
+              run: |
+                  node_modules/.bin/playwright install --only-shell chromium & browser=$!
+                  npm run start:single-site & single_site=$!
+                  npm run start
+                  wait $browser
+                  wait $single_site
 
-            - name: Start WordPress (multisite)
-              run: npm run start
-
-            - name: Start WordPress (single site)
-              run: npm run start:single-site
-
-            - name: Run Playwright tests (multisite)
-              run: npm run test:e2e
-
-            - name: Run Playwright tests (single site)
-              run: npm run test:e2e:single-site
+            - name: Run Playwright tests (multisite and single site)
+              run: node_modules/.bin/playwright test
 
             - name: Upload Playwright report on failure
               if: failure()
