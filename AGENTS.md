@@ -27,12 +27,12 @@ To look at the form, log in to the local site as `admin` / `password` and open `
 
 ## How it works
 
-- `wpmu-network-site-users-dropdown.php` holds the plugin. `wpmunsud_instantiate()` runs on `plugins_loaded` and does nothing on networks with more than 100 users, because the dropdown lists every user. Core’s own field stays in place there.
+- `wpmu-network-site-users-dropdown.php` holds the plugin. `wpmunsud_instantiate()` runs on `plugins_loaded` and does nothing on networks with more than 100 users, so core’s own field stays in place there.
 - The class turns off core’s form through the `show_network_site_users_add_existing_form` filter and prints its own on `network_site_users_after_list_table`.
-- Core handles the submission in `wp-admin/network/site-users.php`. The form has to keep the field names core reads there (`id`, `newuser`, `new_role`) and the `add-user` nonce in `_wpnonce_add-user`.
+- Core handles the submission in `wp-admin/network/site-users.php`. The form has to keep the field names core reads there (`id`, `newuser`, `new_role`) and the `add-user` nonce in `_wpnonce_add-user`. The dropdown shows display names but submits login names, because core looks the user up by login.
 - Activation stops with an error message on sites that aren’t multisite.
 - `obenland-wp-plugins.php` is a base class shared between Konstantin’s plugins. Its `hook()` method attaches the class method with the same name as the hook, unless given another name. Another plugin may load its own copy first, hence the `class_exists()` check, so don’t add anything to it that this plugin depends on.
-- Labels such as “Add Existing User” and “Role” have no text domain on purpose, so that they use core’s translations. Only the activation error uses the plugin’s own domain and the files in `lang/`.
+- Labels such as “Add Existing User” and “Role” have no text domain, so they use core’s translations. Only the activation error uses the plugin’s own domain and the files in `lang/`.
 
 ## Release and WordPress.org sync
 
