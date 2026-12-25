@@ -20,11 +20,4 @@
 			<property name="customUnslashingSanitizingFunctions" type="array" value="stripslashes" />
 		</properties>
 	</rule>
-
-	<!-- Whitelist classes for select sniffs. -->
-	<rule ref="WordPress.Files.FileName">
-		<properties>
-			<property name="custom_test_class_whitelist" type="array" value="Obenland_Wp_Plugins_V4"/>
-		</properties>
-	</rule>
 </ruleset>
