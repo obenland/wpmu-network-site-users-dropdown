@@ -18,7 +18,7 @@ import { loginAsAdmin, wp } from './utils';
  *   on the site, plus a role picker, an "Add User" submit button, and
  *   the same `add-user` nonce the core form uses.
  *
- * Four things to pin:
+ * Five things to pin:
  *
  * 1. The dropdown form is rendered when there are eligible users to add.
  * 2. The select contains the eligible user, AND excludes a user already
@@ -31,6 +31,9 @@ import { loginAsAdmin, wp } from './utils';
  *    nonces (`_wpnonce` from `edit-site` + `_wpnonce_add-user` from the
  *    plugin's `add-user` field) so submitting actually round-trips
  *    through core's add-user handler.
+ * 5. The role picker offers the roles of the site being edited and
+ *    preselects that site's default role, so adding a user without
+ *    touching it doesn't make them an administrator.
  *
  * Each test creates a throwaway eligible user and tracks them in
  * `createdUsers` so an `afterEach` hook deletes them even when an
@@ -39,6 +42,7 @@ import { loginAsAdmin, wp } from './utils';
  */
 
 const createdUsers: string[] = [];
+const createdSites: string[] = [];
 
 function createEligibleUser( prefix: string ): string {
 	// Multisite restricts usernames to lowercase letters and digits — no
@@ -81,6 +85,9 @@ test.afterEach( () => {
 			// Ignore — user may already be gone, or the create itself
 			// failed before the user existed in the network.
 		}
+	}
+	while ( createdSites.length > 0 ) {
+		wp( [ 'site', 'delete', createdSites.pop()!, '--yes' ] );
 	}
 } );
 
@@ -159,5 +166,40 @@ test.describe( 'WPMU Network Site Users Dropdown', () => {
 		await expect(
 			form.locator( 'input[name="_wpnonce_add-user"]' )
 		).toBeAttached();
+	} );
+
+	test( 'preselects the default role of the edited site', async ( {
+		page,
+	} ) => {
+		const username = createEligibleUser( 'default-role' );
+		const siteId = wp( [
+			'site',
+			'create',
+			`--slug=defaultrole${ Date.now() }`,
+			'--porcelain',
+		] );
+		createdSites.push( siteId );
+		// Editor isn't the first role or the main site's default, and the main site has no Reviewer.
+		wp( [
+			'eval',
+			`switch_to_blog( ${ siteId } ); update_option( 'default_role', 'editor' ); add_role( 'reviewer', 'Reviewer' );`,
+		] );
+
+		await loginAsAdmin( page );
+		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
+
+		const form = page.locator( 'form#adduser' );
+		const role = form.locator( 'select[name="new_role"]' );
+		await expect( role ).toHaveValue( 'editor' );
+		await expect(
+			role.locator( 'option[value="reviewer"]' )
+		).toBeAttached();
+
+		// Leaving the role alone has to add the user with that role.
+		await form.locator( 'select#newuser' ).selectOption( username );
+		await form.getByRole( 'button', { name: 'Add User' } ).click();
+		await expect(
+			page.locator( '#the-list tr', { hasText: username } ).locator( 'td.role' )
+		).toHaveText( 'Editor' );
 	} );
 } );
