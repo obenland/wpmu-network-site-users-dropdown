@@ -5,8 +5,12 @@ permissions: {}
 
 jobs:
     dependabot:
-        # Author and sender must both be Dependabot, so human pushes to its branches don't qualify.
-        if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.sender.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+        # No PR check runs the third-party actions that get our secrets, so a person merges their updates.
+        if: >-
+            github.event.pull_request.user.login == 'dependabot[bot]' &&
+            github.event.sender.login == 'dependabot[bot]' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            (!startsWith(github.head_ref, 'dependabot/github_actions/') || startsWith(github.head_ref, 'dependabot/github_actions/actions/'))
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
