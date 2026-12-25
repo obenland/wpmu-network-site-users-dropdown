@@ -189,14 +189,16 @@ test.describe( 'WPMU Network Site Users Dropdown', () => {
 		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
 
 		const form = page.locator( 'form#adduser' );
-		const role = form.locator( 'select[name="new_role"]' );
+		const role = form.getByRole( 'combobox', { name: 'Role' } );
 		await expect( role ).toHaveValue( 'editor' );
 		await expect(
 			role.locator( 'option[value="reviewer"]' )
 		).toBeAttached();
 
 		// Leaving the role alone has to add the user with that role.
-		await form.locator( 'select#newuser' ).selectOption( username );
+		await form
+			.getByRole( 'combobox', { name: 'Username' } )
+			.selectOption( username );
 		await form.getByRole( 'button', { name: 'Add User' } ).click();
 		await expect(
 			page.locator( '#the-list tr', { hasText: username } ).locator( 'td.role' )

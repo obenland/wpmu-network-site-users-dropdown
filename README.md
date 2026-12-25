@@ -39,6 +39,7 @@ None asked yet.
 
 ### 5
 * Fixed the Donate link missing from the plugin’s row on the Plugins screen.
+* Fixed screen readers not announcing what the two dropdowns are for.
 
 ### 4
 * Fixed added users becoming administrators of the site if the role wasn’t changed. The form now preselects the site’s default role.
