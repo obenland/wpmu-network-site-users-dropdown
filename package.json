@@ -34,8 +34,8 @@
 		"test:php": "wp-env run cli --config .wp-env.tests.json --env-cwd=wp-content/plugins/wpmu-network-site-users-dropdown composer test",
 		"test:php:multisite": "wp-env run cli --config .wp-env.tests.json --env-cwd=wp-content/plugins/wpmu-network-site-users-dropdown composer test-multisite",
 		"test:php:coverage": "wp-env run cli --config .wp-env.tests.json --env-cwd=wp-content/plugins/wpmu-network-site-users-dropdown composer test-coverage",
-		"test:e2e": "playwright test",
-		"test:e2e:single-site": "playwright test --config playwright.single-site.config.ts",
+		"test:e2e": "playwright test --project=multisite",
+		"test:e2e:single-site": "playwright test --project=single-site",
 		"test:e2e:ui": "playwright test --ui",
 		"test:e2e:install": "playwright install --with-deps chromium"
 	}

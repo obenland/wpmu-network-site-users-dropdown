@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { getPluginRow, logIn, wp } from '../utils';
+import { getPluginRow, logIn, runPhp } from '../utils';
 
-test.afterEach( () => {
-	wp( [ 'eval', `delete_user_meta( 1, 'locale' );` ] );
+test.afterAll( () => {
+	runPhp( `delete_user_meta( 1, 'locale' );` );
 } );
 
 for ( const [ locale, message ] of [
@@ -12,7 +12,7 @@ for ( const [ locale, message ] of [
 	test( `explains why it can’t be activated without a network (${ locale })`, async ( {
 		page,
 	} ) => {
-		wp( [ 'eval', `update_user_meta( 1, 'locale', '${ locale }' );` ] );
+		runPhp( `update_user_meta( 1, 'locale', '${ locale }' );` );
 		await logIn( page );
 		await page.goto( '/wp-admin/plugins.php' );
 		await getPluginRow( page )

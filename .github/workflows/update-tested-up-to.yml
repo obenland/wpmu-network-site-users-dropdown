@@ -140,14 +140,14 @@ jobs:
             - name: npm install
               run: npm ci
 
-            - name: Install Playwright browsers
-              run: npm run test:e2e:install
-
-            - name: Start WordPress (multisite, latest stable)
-              run: npm run start
-
-            - name: Start WordPress (single site, latest stable)
-              run: npm run start:single-site
+            - name: Start WordPress (multisite and single site, latest stable) and install the browser
+              # The runner has the system packages. Installing them again slows down the start of WordPress.
+              run: |
+                  node_modules/.bin/playwright install --only-shell chromium & browser=$!
+                  npm run start:single-site & single_site=$!
+                  npm run start
+                  wait $browser
+                  wait $single_site
 
             - name: Check that WordPress ${{ needs.check.outputs.full }} is installed
               shell: bash
@@ -162,11 +162,8 @@ jobs:
                   echo "Installed: $installed"
                   [[ "$installed" == "$EXPECTED" ]]
 
-            - name: Run Playwright E2E against latest WordPress (multisite)
-              run: npm run test:e2e
-
-            - name: Run Playwright E2E against latest WordPress (single site)
-              run: npm run test:e2e:single-site
+            - name: Run Playwright E2E against latest WordPress (multisite and single site)
+              run: node_modules/.bin/playwright test
 
             - name: Upload Playwright report on failure
               if: failure()
