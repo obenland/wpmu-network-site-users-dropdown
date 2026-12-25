@@ -149,13 +149,8 @@ class Obenland_WPMU_Network_Site_Users_Dropdown extends Obenland_Wp_Plugins_V4 {
 function wpmunsud_instantiate() {
 	global $pagenow;
 
-	if ( get_user_count() > 100 ) {
-		return;
-	}
-
-	$plugins = get_site_option( 'active_sitewide_plugins' );
-
-	if ( is_network_admin() || ( ! isset( $plugins[ plugin_basename( __FILE__ ) ] ) && 'plugins.php' === $pagenow ) ) {
+	// The Plugins screen shows the donate link, no matter how many users there are.
+	if ( 'plugins.php' === $pagenow || ( is_network_admin() && get_user_count() <= 100 ) ) {
 		new Obenland_WPMU_Network_Site_Users_Dropdown();
 	}
 }

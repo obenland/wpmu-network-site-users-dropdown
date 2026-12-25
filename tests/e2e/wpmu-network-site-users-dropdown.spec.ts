@@ -202,4 +202,24 @@ test.describe( 'WPMU Network Site Users Dropdown', () => {
 			page.locator( '#the-list tr', { hasText: username } ).locator( 'td.role' )
 		).toHaveText( 'Editor' );
 	} );
+
+	test( 'links to the donation page on the Plugins screens', async ( {
+		page,
+	} ) => {
+		await loginAsAdmin( page );
+
+		// Network admins see the plugin in each site's list, too.
+		for ( const admin of [ '/wp-admin/network', '/wp-admin' ] ) {
+			await page.goto( `${ admin }/plugins.php` );
+			await expect(
+				page
+					.getByRole( 'row' )
+					.filter( { hasText: 'WPMU Network Site Users Dropdown' } )
+					.getByRole( 'link', { name: 'Donate' } )
+			).toHaveAttribute(
+				'href',
+				'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=HEXL3UM8D7R6N'
+			);
+		}
+	} );
 } );
