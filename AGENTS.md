@@ -13,15 +13,26 @@ The default branch is `trunk`. `README.md` is also the WordPress.org readme, so 
 Use the Node version in `.nvmrc`.
 
 ```bash
+composer install               # PHPUnit
 npm ci
-npm run start             # local site (Docker), converted to multisite with the plugin network-activated
+
+# Local network (Docker) with the plugin network-activated
+npm run start
 npm run test:e2e:install
 npm run test:e2e
+
+# Second local site that isn’t a network, for PHPUnit and for activating the plugin without a network
+npm run start:single-site      # add “-- --xdebug=coverage” for the coverage command
+npm run test:e2e:single-site
+npm run test:php
+npm run test:php:multisite
+npm run test:php:coverage      # both of the above, fails below 100% coverage
 ```
 
-To look at the form, log in to the local site as `admin` / `password` and open `/wp-admin/network/site-users.php?id=1`. If port 8888 is taken, set `WP_ENV_PORT` for both `npm run start` and `npm run test:e2e`.
+To look at the form, log in to the local site as `admin` / `password` and open `/wp-admin/network/site-users.php?id=1`. If port 8888 or 8889 is taken, set `WP_ENV_PORT` for both the start command and the e2e tests of that site.
 
-- There are no unit tests, and no Composer setup.
+- `npm run test:e2e` deletes all users but `admin` and all sites but the main one from the local network. PHPUnit resets the second site.
+- `tests/test-single-site.php` only runs without a network, `tests/test-multisite.php` only on one.
 - Linting isn’t set up. `phpcs.xml.dist` doesn’t load with current versions of the WordPress standard, because it refers to rules that were removed. If you have PHPCS with the WordPress standard installed, run `phpcs --standard=WordPress` on the file you changed and compare with the errors it already had.
 - `trunk` requires the “Playwright E2E (multisite)” check. Don’t add `paths:` filters under `pull_request` in `test-e2e.yml`: a required check that never reports blocks the PR.
 - Actions in `.github/workflows/` are pinned to a full commit, with the version in a comment; Dependabot updates both. A tag can be moved to other code, and some of these steps see the WordPress.org password.
@@ -38,5 +49,5 @@ To look at the form, log in to the local site as `admin` / `password` and open `
 
 - **Releasing:** set the same whole number in the `Version` header and `Stable tag` in `README.md`, and add a changelog entry. Then push a tag with that number (`4`). `deploy.yml` publishes it to WordPress.org, unless that version already exists there. The version in `package.json` isn’t used.
 - **Readme and assets:** a push to `trunk` that changes `Tested up to` or `.wordpress-org/` goes live right away, for the released version too. Other `README.md` changes go out with the next release. Nothing is synced while `Stable tag` names a version that isn’t on WordPress.org yet, so push the release tag right after merging a version bump.
-- **Tested up to:** `update-tested-up-to.yml` checks for a new WordPress version every Friday, runs the e2e tests against it, then opens and merges its own PR.
+- **Tested up to:** `update-tested-up-to.yml` checks for a new WordPress version every Friday, runs PHPUnit and the e2e tests against it, then opens and merges its own PR.
 - **What ships:** everything not listed in `.distignore`. Add new development files there.

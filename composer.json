@@ -1,0 +1,23 @@
+{
+	"require": {
+		"php": ">=7.4"
+	},
+	"require-dev": {
+		"phpunit/phpunit": "^9.6",
+		"yoast/phpunit-polyfills": "^4.0"
+	},
+	"scripts": {
+		"test": "phpunit --testsuite single-site",
+		"test-multisite": "WP_MULTISITE=1 phpunit --testsuite multisite",
+		"test-coverage": [
+			"BOOTSTRAP_COVERAGE=/tmp/single-site-load.cov XDEBUG_MODE=coverage phpunit --testsuite single-site --coverage-php /tmp/single-site.cov",
+			"BOOTSTRAP_COVERAGE=/tmp/multisite-load.cov WP_MULTISITE=1 XDEBUG_MODE=coverage phpunit --testsuite multisite --coverage-php /tmp/multisite.cov",
+			"php tests/merge-coverage.php /tmp/single-site-load.cov /tmp/single-site.cov /tmp/multisite-load.cov /tmp/multisite.cov"
+		]
+	},
+	"config": {
+		"platform": {
+			"php": "7.4"
+		}
+	}
+}
