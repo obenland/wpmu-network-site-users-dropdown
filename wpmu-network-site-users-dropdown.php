@@ -75,16 +75,10 @@ class Obenland_WPMU_Network_Site_Users_Dropdown extends Obenland_Wp_Plugins_V4 {
 	 * @since  1.0
 	 * @access public
 	 *
-	 * @global $editblog_roles
 	 * @global $id
-	 * @global $default_role
 	 */
 	public function network_site_users_after_list_table() {
-		global $editblog_roles, $id, $default_role, $wpdb;
-
-		if ( empty( $editblog_roles ) ) {
-			$editblog_roles = get_blog_option( $id, $wpdb->get_blog_prefix( $id ) . 'user_roles' );
-		}
+		global $id;
 
 		// Exclude users, who are already associated with the current site.
 		$exclude = get_users( array(
@@ -127,10 +121,9 @@ class Obenland_WPMU_Network_Site_Users_Dropdown extends Obenland_Wp_Plugins_V4 {
 					<td>
 						<select name="new_role" id="new_role_0">
 							<?php
-							reset( $editblog_roles );
-							foreach ( $editblog_roles as $role => $role_assoc ) :
-								echo '<option' . selected( $role, $default_role ) . ' value="' . esc_attr( $role ) . '">' . esc_html( translate_user_role( $role_assoc['name'] ) ) . '</option>';
-							endforeach;
+							switch_to_blog( $id );
+							wp_dropdown_roles( get_option( 'default_role' ) );
+							restore_current_blog();
 							?>
 						</select>
 					</td>
