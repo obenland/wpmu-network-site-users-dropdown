@@ -4,7 +4,7 @@ Tags: admin, wpmu, network, network admin
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=HEXL3UM8D7R6N
 Requires at least: 3.1
 Tested up to: 7.2
-Stable tag: 3
+Stable tag: 4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,9 @@ None asked yet.
 
 
 ## Changelog
+
+### 4
+* Fixed added users becoming administrators of the site if the role wasn’t changed. The form now preselects the site’s default role.
 
 ### 3
 * Inline documentation updates.
