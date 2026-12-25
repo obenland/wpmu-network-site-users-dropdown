@@ -37,6 +37,6 @@ To look at the form, log in to the local site as `admin` / `password` and open `
 ## Release and WordPress.org sync
 
 - **Releasing:** set the same whole number in the `Version` header and `Stable tag` in `README.md`, and add a changelog entry. Then push a tag with that number (`4`). `deploy.yml` publishes it to WordPress.org, unless that version already exists there. The version in `package.json` isn’t used.
-- **Readme and assets:** every push to `trunk` syncs `README.md` and `.wordpress-org/` to WordPress.org right away, for the released version too. That includes `Stable tag`, so push the release tag right after merging a version bump.
+- **Readme and assets:** a push to `trunk` that changes `Tested up to` or `.wordpress-org/` goes live right away, for the released version too. Other `README.md` changes go out with the next release. Nothing is synced while `Stable tag` names a version that isn’t on WordPress.org yet, so push the release tag right after merging a version bump.
 - **Tested up to:** `update-tested-up-to.yml` checks for a new WordPress version every Friday, runs the e2e tests against it, then opens and merges its own PR.
 - **What ships:** everything not listed in `.distignore`. Add new development files there.
