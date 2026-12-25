@@ -19,8 +19,10 @@ npm run test:e2e:install
 npm run test:e2e
 ```
 
+To look at the form, log in to the local site as `admin` / `password` and open `/wp-admin/network/site-users.php?id=1`. If port 8888 is taken, set `WP_ENV_PORT` for both `npm run start` and `npm run test:e2e`.
+
 - There are no unit tests, and no Composer setup.
-- Linting isn’t set up. `phpcs.xml.dist` doesn’t load with current versions of the WordPress standard, because it refers to rules that were removed. To check a change, run `phpcs --standard=WordPress` on the file and compare with the errors it already had.
+- Linting isn’t set up. `phpcs.xml.dist` doesn’t load with current versions of the WordPress standard, because it refers to rules that were removed. If you have PHPCS with the WordPress standard installed, run `phpcs --standard=WordPress` on the file you changed and compare with the errors it already had.
 - The required “Playwright E2E (multisite)” check only starts when a PR touches files in its path filter. A PR that touches none of them, such as a change to this file, can only be merged by an admin bypassing the check.
 
 ## How it works
@@ -29,10 +31,7 @@ npm run test:e2e
 - The class turns off core’s form through the `show_network_site_users_add_existing_form` filter and prints its own on `network_site_users_after_list_table`.
 - Core handles the submission in `wp-admin/network/site-users.php`. The form has to keep the field names core reads there (`id`, `newuser`, `new_role`) and the `add-user` nonce in `_wpnonce_add-user`.
 - Activation stops with an error message on sites that aren’t multisite.
-- `obenland-wp-plugins.php` is a base class shared between Konstantin’s plugins. Another plugin may load its own copy first, hence the `class_exists()` check, so don’t add anything to it that this plugin depends on.
-
-## Gotchas
-
+- `obenland-wp-plugins.php` is a base class shared between Konstantin’s plugins. Its `hook()` method attaches the class method with the same name as the hook, unless given another name. Another plugin may load its own copy first, hence the `class_exists()` check, so don’t add anything to it that this plugin depends on.
 - Labels such as “Add Existing User” and “Role” have no text domain on purpose, so that they use core’s translations. Only the activation error uses the plugin’s own domain and the files in `lang/`.
 
 ## Release and WordPress.org sync
