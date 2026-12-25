@@ -16,7 +16,6 @@ if ( ! $_tests_dir ) {
 	exit( 1 );
 }
 
-// Give access to tests_add_filter() function.
 require_once $_tests_dir . '/includes/functions.php';
 
 tests_add_filter(
@@ -40,7 +39,6 @@ if ( $_coverage_file ) {
 	$_coverage->start( 'bootstrap' );
 }
 
-// Start up the WP testing environment.
 require $_tests_dir . '/includes/bootstrap.php';
 
 if ( $_coverage_file ) {

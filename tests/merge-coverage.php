@@ -1,9 +1,6 @@
 <?php
 /**
- * Coverage merger.
- *
- * Combines coverage dumps, such as those from `phpunit --coverage-php`, into
- * one text report, and fails below 100%.
+ * Merges PHPUnit coverage dumps into one text report, and fails below 100%.
  *
  * Usage: php tests/merge-coverage.php <file.cov>...
  *

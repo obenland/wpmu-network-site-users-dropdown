@@ -1,6 +1,5 @@
 version: 2
 updates:
-    # Enable version updates for Composer
     - package-ecosystem: 'composer'
       directory: '/'
       schedule:
