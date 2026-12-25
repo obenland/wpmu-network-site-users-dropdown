@@ -96,7 +96,7 @@ class Obenland_WPMU_Network_Site_Users_Dropdown {
 			<input type="hidden" name="id" value="<?php echo esc_attr( $id ); ?>" />
 			<table class="form-table">
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Username' ); ?></th>
+					<th scope="row"><label for="newuser"><?php esc_html_e( 'Username' ); ?></label></th>
 					<td>
 						<select name="newuser" id="newuser">
 							<?php
@@ -108,7 +108,7 @@ class Obenland_WPMU_Network_Site_Users_Dropdown {
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Role' ); ?></th>
+					<th scope="row"><label for="new_role_0"><?php esc_html_e( 'Role' ); ?></label></th>
 					<td>
 						<select name="new_role" id="new_role_0">
 							<?php

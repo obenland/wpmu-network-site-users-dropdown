@@ -14,7 +14,7 @@ Replace the input field for adding existing users to a site with a more comforta
 
 This plugin lets you as a network administrator add users to your sites without having to remember or look up the user's login name. It replaces the input field with a comfortable dropdown menu, so you can choose between all existing users that are not yet added to the site.
 
-Don't worry about code overhead or performance issues, the plugin will only be loaded when a network admin screen is requested.
+Don’t worry about code overhead or performance issues, the plugin only does its work in the network admin and on the Plugins screens of your sites.
 
 
 ## Installation
@@ -39,6 +39,7 @@ None asked yet.
 
 ### 5
 * Fixed the Donate link missing from the plugin’s row on the Plugins screen.
+* Fixed screen readers not announcing what the two dropdowns are for.
 
 ### 4
 * Fixed added users becoming administrators of the site if the role wasn’t changed. The form now preselects the site’s default role.
