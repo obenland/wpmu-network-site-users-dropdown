@@ -23,7 +23,7 @@ To look at the form, log in to the local site as `admin` / `password` and open `
 
 - There are no unit tests, and no Composer setup.
 - Linting isn’t set up. `phpcs.xml.dist` doesn’t load with current versions of the WordPress standard, because it refers to rules that were removed. If you have PHPCS with the WordPress standard installed, run `phpcs --standard=WordPress` on the file you changed and compare with the errors it already had.
-- The required “Playwright E2E (multisite)” check only starts when a PR touches files in its path filter. A PR that touches none of them, such as a change to this file, can only be merged by an admin bypassing the check.
+- The required “Playwright E2E (multisite)” check only starts when a PR touches files in its path filter. A PR that touches none of them stays blocked, so add the path there.
 
 ## How it works
 
