@@ -4,14 +4,8 @@ import { createSite, getPluginRow, logIn, resetNetwork, wp } from '../utils';
 test.beforeEach( resetNetwork );
 test.afterAll( resetNetwork );
 
-/**
- * Finds the form for adding existing users, whether it comes from the plugin or from WordPress.
- *
- * @param page Page.
- */
-function getForm( page: Page ): Locator {
-	return page.locator( 'form[action$="action=adduser"]' );
-}
+/** Form for adding existing users, whether it comes from the plugin or from WordPress. */
+const FORM = 'form[action$="action=adduser"]';
 
 /**
  * Finds a dropdown in the plugin's form by its label.
@@ -20,7 +14,7 @@ function getForm( page: Page ): Locator {
  * @param name Label of the dropdown.
  */
 function getDropdown( page: Page, name: string ): Locator {
-	return getForm( page ).getByRole( 'combobox', { name } );
+	return page.locator( FORM ).getByRole( 'combobox', { name } );
 }
 
 /**
@@ -51,7 +45,10 @@ test.describe( 'Adding existing users to a site', () => {
 			getDropdown( page, 'Username' ).getByRole( 'option' )
 		).toHaveText( [ 'Zoe Zimmer', 'Anton Able' ] );
 		await getDropdown( page, 'Username' ).selectOption( 'Anton Able' );
-		await getForm( page ).getByRole( 'button', { name: 'Add User' } ).click();
+		await page
+			.locator( FORM )
+			.getByRole( 'button', { name: 'Add User' } )
+			.click();
 
 		await expect( page.getByText( 'User added.' ) ).toBeVisible();
 		await expect( getUserRow( page, 'zack' ) ).toContainText( 'Editor' );
@@ -67,7 +64,10 @@ test.describe( 'Adding existing users to a site', () => {
 
 		await getDropdown( page, 'Username' ).selectOption( 'Jane Doe' );
 		await getDropdown( page, 'Role' ).selectOption( 'Reviewer' );
-		await getForm( page ).getByRole( 'button', { name: 'Add User' } ).click();
+		await page
+			.locator( FORM )
+			.getByRole( 'button', { name: 'Add User' } )
+			.click();
 		await expect( page.getByText( 'User added.' ) ).toBeVisible();
 
 		// WordPress' list of the site's users can't name roles that the main site doesn't have.
@@ -87,16 +87,18 @@ test.describe( 'Adding existing users to a site', () => {
 		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
 
 		await expect( getDropdown( page, 'Username' ) ).toBeVisible();
-		await expect( getForm( page ) ).toHaveCount( 1 );
-		await expect( getForm( page ).getByRole( 'textbox' ) ).toHaveCount( 0 );
+		await expect( page.locator( FORM ) ).toHaveCount( 1 );
+		await expect( page.locator( FORM ).getByRole( 'textbox' ) ).toHaveCount(
+			0
+		);
 
 		// Together with the admin and Jane, that's 101.
 		wp( [ 'user', 'generate', '--count=99' ] );
 		await page.reload();
 
-		await expect( getForm( page ) ).toHaveCount( 1 );
+		await expect( page.locator( FORM ) ).toHaveCount( 1 );
 		await expect(
-			getForm( page ).getByRole( 'textbox', { name: 'Username' } )
+			page.locator( FORM ).getByRole( 'textbox', { name: 'Username' } )
 		).toBeVisible();
 	} );
 
@@ -108,7 +110,7 @@ test.describe( 'Adding existing users to a site', () => {
 		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
 
 		await expect( getUserRow( page, 'max' ) ).toBeVisible();
-		await expect( getForm( page ) ).toHaveCount( 0 );
+		await expect( page.locator( FORM ) ).toHaveCount( 0 );
 	} );
 
 	test( 'shows no form to someone who may manage sites, but not add users', async ( {
@@ -129,7 +131,7 @@ test.describe( 'Adding existing users to a site', () => {
 		await page.goto( `/wp-admin/network/site-users.php?id=${ siteId }` );
 
 		await expect( getUserRow( page, 'max' ) ).toBeVisible();
-		await expect( getForm( page ) ).toHaveCount( 0 );
+		await expect( page.locator( FORM ) ).toHaveCount( 0 );
 	} );
 } );
 
