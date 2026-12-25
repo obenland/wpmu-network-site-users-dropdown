@@ -148,6 +148,11 @@ test.describe( 'Adding existing users to a site', () => {
 
 		await expect( getUserRow( page, 'max' ) ).toBeVisible();
 		await expect( page.locator( FORM ) ).toHaveCount( 0 );
+
+		// Also takes away the permission.
+		runPhp(
+			`remove_user_from_blog( get_user_by( 'login', 'helper' )->ID, 1 );`
+		);
 	} );
 } );
 
