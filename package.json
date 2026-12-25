@@ -1,6 +1,6 @@
 {
 	"name": "wpmu-network-site-users-dropdown",
-	"version": "4.0.0",
+	"version": "5.0.0",
 	"private": true,
 	"description": "Replaces the input field for adding existing users to a multisite blog with a dropdown menu.",
 	"devDependencies": {
