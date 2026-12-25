@@ -1,0 +1,59 @@
+name: PHPUnit
+
+on:
+    push:
+        branches: [trunk]
+        paths-ignore:
+            - '.wordpress-org/**'
+            - '*.md'
+    pull_request:
+        branches: [trunk]
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    php-test:
+        name: 'PHP ${{ matrix.php }} / WP ${{ matrix.wp }}'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - php: '7.4'
+                      wp: 'latest'
+                    - php: '8.5'
+                      wp: 'trunk'
+        env:
+            WP_ENV_PHP_VERSION: ${{ matrix.php }}
+            WP_ENV_CORE: ${{ matrix.wp == 'trunk' && 'WordPress/WordPress#master' || 'https://wordpress.org/wordpress-latest.zip' }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js (.nvmrc)
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: npm
+
+            - name: Install PHP dependencies
+              run: composer install --prefer-dist --no-progress
+
+            - name: npm install
+              run: npm ci
+
+            - name: Start WordPress
+              run: npm run start:single-site
+
+            - name: Run unit tests (single site)
+              run: npm run test:php
+
+            - name: Run unit tests (multisite)
+              run: npm run test:php:multisite

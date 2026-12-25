@@ -28,7 +28,14 @@
 		"start": "wp-env start",
 		"stop": "wp-env stop",
 		"destroy": "wp-env destroy",
+		"start:single-site": "wp-env start --config .wp-env.tests.json",
+		"stop:single-site": "wp-env stop --config .wp-env.tests.json",
+		"destroy:single-site": "wp-env destroy --config .wp-env.tests.json",
+		"test:php": "wp-env run cli --config .wp-env.tests.json --env-cwd=wp-content/plugins/wpmu-network-site-users-dropdown composer test",
+		"test:php:multisite": "wp-env run cli --config .wp-env.tests.json --env-cwd=wp-content/plugins/wpmu-network-site-users-dropdown composer test-multisite",
+		"test:php:coverage": "wp-env run cli --config .wp-env.tests.json --env-cwd=wp-content/plugins/wpmu-network-site-users-dropdown composer test-coverage",
 		"test:e2e": "playwright test",
+		"test:e2e:single-site": "playwright test --config playwright.single-site.config.ts",
 		"test:e2e:ui": "playwright test --ui",
 		"test:e2e:install": "playwright install --with-deps chromium"
 	}

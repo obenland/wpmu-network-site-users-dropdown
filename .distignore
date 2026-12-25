@@ -15,7 +15,9 @@
 .distignore
 .gitignore
 .nvmrc
+.phpunit.result.cache
 .wp-env.json
+.wp-env.tests.json
 AGENTS.md
 CLAUDE.md
 composer.json
@@ -25,3 +27,4 @@ package-lock.json
 phpcs.xml.dist
 phpunit.xml
 playwright.config.ts
+playwright.single-site.config.ts

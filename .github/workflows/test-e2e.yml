@@ -9,7 +9,9 @@ on:
             - 'composer.json'
             - 'composer.lock'
             - 'playwright.config.ts'
+            - 'playwright.single-site.config.ts'
             - '.wp-env.json'
+            - '.wp-env.tests.json'
             - 'package.json'
             - 'package-lock.json'
             - '.nvmrc'
@@ -50,8 +52,14 @@ jobs:
             - name: Start WordPress (multisite)
               run: npm run start
 
-            - name: Run Playwright tests
+            - name: Start WordPress (single site)
+              run: npm run start:single-site
+
+            - name: Run Playwright tests (multisite)
               run: npm run test:e2e
+
+            - name: Run Playwright tests (single site)
+              run: npm run test:e2e:single-site
 
             - name: Upload Playwright report on failure
               if: failure()
