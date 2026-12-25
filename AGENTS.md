@@ -23,7 +23,8 @@ To look at the form, log in to the local site as `admin` / `password` and open `
 
 - There are no unit tests, and no Composer setup.
 - Linting isn’t set up. `phpcs.xml.dist` doesn’t load with current versions of the WordPress standard, because it refers to rules that were removed. If you have PHPCS with the WordPress standard installed, run `phpcs --standard=WordPress` on the file you changed and compare with the errors it already had.
-- The required “Playwright E2E (multisite)” check only starts when a PR touches files in its path filter. A PR that touches none of them stays blocked, so add the path there.
+- `trunk` requires the “Playwright E2E (multisite)” check. Don’t add `paths:` filters under `pull_request` in `test-e2e.yml`: a required check that never reports blocks the PR.
+- Actions in `.github/workflows/` are pinned to a full commit, with the version in a comment; Dependabot updates both. A tag can be moved to other code, and some of these steps see the WordPress.org password.
 
 ## How it works
 
