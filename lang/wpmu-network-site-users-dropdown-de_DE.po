@@ -19,7 +19,7 @@ msgstr ""
 "X-Poedit-SearchPath-0: .\n"
 "X-Textdomain-Support: yes"
 
-#: obenland-wp-plugins.php:93
+#: wpmu-network-site-users-dropdown.php:147
 #@ wpmu-network-site-users-dropdown
 msgid "Donate"
 msgstr "Spenden"

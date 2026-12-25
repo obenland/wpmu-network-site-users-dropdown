@@ -13,10 +13,6 @@
  * @package WPMU Network Site Users Dropdown
  */
 
-if ( ! class_exists( 'Obenland_Wp_Plugins_V4' ) ) {
-	require_once 'obenland-wp-plugins.php';
-}
-
 register_activation_hook( __FILE__, array(
 	'Obenland_WPMU_Network_Site_Users_Dropdown',
 	'activation',
@@ -25,7 +21,7 @@ register_activation_hook( __FILE__, array(
 /**
  * Class Obenland_WPMU_Network_Site_Users_Dropdown
  */
-class Obenland_WPMU_Network_Site_Users_Dropdown extends Obenland_Wp_Plugins_V4 {
+class Obenland_WPMU_Network_Site_Users_Dropdown {
 
 	/**
 	 * Constructor.
@@ -37,14 +33,9 @@ class Obenland_WPMU_Network_Site_Users_Dropdown extends Obenland_Wp_Plugins_V4 {
 	 * @access public
 	 */
 	public function __construct() {
-		parent::__construct( array(
-			'textdomain'     => 'wpmu-network-site-users-dropdown',
-			'plugin_path'    => __FILE__,
-			'donate_link_id' => 'HEXL3UM8D7R6N',
-		) );
-
-		$this->hook( 'network_site_users_after_list_table' );
+		add_action( 'network_site_users_after_list_table', array( $this, 'network_site_users_after_list_table' ) );
 		add_action( 'show_network_site_users_add_existing_form', '__return_false' );
+		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 	}
 
 
@@ -136,6 +127,30 @@ class Obenland_WPMU_Network_Site_Users_Dropdown extends Obenland_Wp_Plugins_V4 {
 		endif;
 	}
 
+
+	/**
+	 * Adds a Donate link to the plugin's row on the Plugins screen.
+	 *
+	 * @author Konstantin Obenland
+	 * @since  1.0
+	 * @access public
+	 *
+	 * @param  string[] $plugin_meta Links and other details in the row.
+	 * @param  string   $plugin_file Path of the row's plugin, relative to the plugins directory.
+	 *
+	 * @return string[]
+	 */
+	public function plugin_row_meta( $plugin_meta, $plugin_file ) {
+		if ( plugin_basename( __FILE__ ) === $plugin_file ) {
+			$plugin_meta[] = sprintf(
+				'<a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=HEXL3UM8D7R6N" target="_blank" title="%1$s">%1$s</a>',
+				esc_attr__( 'Donate', 'wpmu-network-site-users-dropdown' )
+			);
+		}
+
+		return $plugin_meta;
+	}
+
 } // End Class Obenland_WPMU_Network_Site_Users_Dropdown.
 
 
@@ -149,13 +164,8 @@ class Obenland_WPMU_Network_Site_Users_Dropdown extends Obenland_Wp_Plugins_V4 {
 function wpmunsud_instantiate() {
 	global $pagenow;
 
-	if ( get_user_count() > 100 ) {
-		return;
-	}
-
-	$plugins = get_site_option( 'active_sitewide_plugins' );
-
-	if ( is_network_admin() || ( ! isset( $plugins[ plugin_basename( __FILE__ ) ] ) && 'plugins.php' === $pagenow ) ) {
+	// The Plugins screen, which searches via Ajax, shows the donate link, no matter how many users there are.
+	if ( in_array( $pagenow, array( 'plugins.php', 'admin-ajax.php' ), true ) || ( is_network_admin() && get_user_count() <= 100 ) ) {
 		new Obenland_WPMU_Network_Site_Users_Dropdown();
 	}
 }
